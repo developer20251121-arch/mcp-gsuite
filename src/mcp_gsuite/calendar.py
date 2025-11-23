@@ -5,6 +5,23 @@ import traceback
 from datetime import datetime
 import pytz
 
+def _parse_datetime(timestamp: str, timezone_name: str | None) -> datetime:
+    if not timestamp:
+        raise ValueError("Timestamp is required")
+
+    normalized = timestamp.replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(normalized)
+    except ValueError as exc:
+        raise ValueError(f"Invalid datetime format: {timestamp}") from exc
+
+    if parsed.tzinfo is None:
+        tz = pytz.timezone(timezone_name or "UTC")
+        parsed = tz.localize(parsed)
+
+    return parsed
+
+
 class CalendarService():
     def __init__(self, user_id: str):
         credentials = gauth.get_stored_credentials(user_id=user_id)
@@ -132,16 +149,28 @@ class CalendarService():
             dict: Created event data or None if creation fails
         """
         try:
+            start_dt = _parse_datetime(start_time, timezone)
+            end_dt = _parse_datetime(end_time, timezone)
+
+            if end_dt <= start_dt:
+                raise RuntimeError("Event end time must be after start time")
+
+            now_utc = datetime.now(pytz.UTC)
+            if start_dt.astimezone(pytz.UTC) < now_utc:
+                raise RuntimeError("Cannot create events in the past. Please provide a future time.")
+
+            tz_label = timezone or getattr(start_dt.tzinfo, 'zone', 'UTC')
+
             # Prepare event data
             event = {
                 'summary': summary,
                 'start': {
-                    'dateTime': start_time,
-                    'timeZone': timezone or 'UTC',
+                    'dateTime': start_dt.isoformat(),
+                    'timeZone': tz_label,
                 },
                 'end': {
-                    'dateTime': end_time,
-                    'timeZone': timezone or 'UTC',
+                    'dateTime': end_dt.isoformat(),
+                    'timeZone': tz_label,
                 }
             }
             
