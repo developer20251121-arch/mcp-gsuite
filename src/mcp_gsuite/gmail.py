@@ -280,6 +280,31 @@ class GmailService():
             logging.error(f"Error creating draft: {str(e)}")
             logging.error(traceback.format_exc())
             return None
+
+    def send_message(self, to: str, subject: str, body: str, cc: list[str] | None = None, bcc: list[str] | None = None) -> dict | None:
+        """
+        Send a new email immediately.
+        """
+        try:
+            mime_message = MIMEText(body)
+            mime_message['to'] = to
+            mime_message['subject'] = subject
+            if cc:
+                mime_message['cc'] = ','.join(cc)
+            if bcc:
+                mime_message['bcc'] = ','.join(bcc)
+
+            raw_message = base64.urlsafe_b64encode(mime_message.as_bytes()).decode('utf-8')
+
+            result = self.service.users().messages().send(
+                userId='me',
+                body={'raw': raw_message}
+            ).execute()
+            return result
+        except Exception as e:
+            logging.error(f"Error sending message: {str(e)}")
+            logging.error(traceback.format_exc())
+            return None
         
     def delete_draft(self, draft_id: str) -> bool:
         """

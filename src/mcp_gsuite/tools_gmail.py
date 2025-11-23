@@ -248,6 +248,59 @@ class CreateDraftToolHandler(toolhandler.ToolHandler):
             )
         ]
 
+class SendEmailToolHandler(toolhandler.ToolHandler):
+    def __init__(self):
+        super().__init__("send_gmail_email")
+
+    def get_tool_description(self) -> Tool:
+        return Tool(
+            name=self.name,
+            description="Sends a brand-new Gmail message immediately.",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "__user_id__": self.get_user_id_arg_schema(),
+                    "to": {"type": "string", "description": "Recipient email address"},
+                    "subject": {"type": "string", "description": "Email subject"},
+                    "body": {"type": "string", "description": "Email body"},
+                    "cc": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Optional CC addresses",
+                    },
+                    "bcc": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "Optional BCC addresses",
+                    },
+                },
+                "required": ["to", "subject", "body", toolhandler.USER_ID_ARG],
+            }
+        )
+
+    def run_tool(self, args: dict) -> Sequence[TextContent | ImageContent | EmbeddedResource]:
+        for required in ("to", "subject", "body"):
+            if required not in args:
+                raise RuntimeError(f"Missing required argument: {required}")
+
+        user_id = args.get(toolhandler.USER_ID_ARG)
+        if not user_id:
+            raise RuntimeError(f"Missing required argument: {toolhandler.USER_ID_ARG}")
+
+        gmail_service = gmail.GmailService(user_id=user_id)
+        result = gmail_service.send_message(
+            to=args["to"],
+            subject=args["subject"],
+            body=args["body"],
+            cc=args.get("cc"),
+            bcc=args.get("bcc"),
+        )
+
+        if not result:
+            return [TextContent(type="text", text="Failed to send email")]
+
+        return [TextContent(type="text", text=json.dumps(result, indent=2))]
+
 class DeleteDraftToolHandler(toolhandler.ToolHandler):
     def __init__(self):
         super().__init__("delete_gmail_draft")

@@ -115,6 +115,7 @@ def get_tool_handler(name: str) -> toolhandler.ToolHandler | None:
 add_tool_handler(tools_gmail.QueryEmailsToolHandler())
 add_tool_handler(tools_gmail.GetEmailByIdToolHandler())
 add_tool_handler(tools_gmail.CreateDraftToolHandler())
+add_tool_handler(tools_gmail.SendEmailToolHandler())
 add_tool_handler(tools_gmail.DeleteDraftToolHandler())
 add_tool_handler(tools_gmail.ReplyEmailToolHandler())
 add_tool_handler(tools_gmail.GetAttachmentToolHandler())
